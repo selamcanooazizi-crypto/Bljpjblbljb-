@@ -9,6 +9,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Zip varsa ac, proje klasorunu bul
+        run: |
+          for z in *.zip; do [ -f "$z" ] && unzip -q -o "$z" -d _src; done || true
+          S=$(find . -name settings.gradle -not -path './.git/*' | head -1)
+          [ -n "$S" ] || { echo "settings.gradle bulunamadi"; exit 1; }
+          echo "PROJ=$(dirname "$S")" >> $GITHUB_ENV
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -17,11 +23,13 @@ jobs:
         with:
           gradle-version: '8.14.3'
       - run: gradle build -Pmc=1.21.11 --no-daemon
+        working-directory: ${{ env.PROJ }}
       - run: |
-          mkdir out
+          mkdir -p "$GITHUB_WORKSPACE/out"
           for f in build/libs/hover-drop-*.jar; do
-            case "$f" in *-sources.jar) ;; *) cp "$f" out/hover-drop-1.21.11.jar ;; esac
+            case "$f" in *-sources.jar) ;; *) cp "$f" "$GITHUB_WORKSPACE/out/hover-drop-1.21.11.jar" ;; esac
           done
+        working-directory: ${{ env.PROJ }}
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-1.21.11
